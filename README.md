@@ -21,6 +21,17 @@ desktop to match: the COSMIC accent color and your terminal theme, live, with no
    - COSMIC: build a full theme from the new accent with `cosmic-theme`, the same way COSMIC Settings does.
    - Ghostty: write a theme file, then tell Ghostty to reload.
 
+## Design
+
+cosmic-hue is built as **sources → palette → targets**, so each side can grow on its own.
+
+- **Sources** decide which image to use:
+  - the COSMIC wallpaper setting (default)
+  - `cosmic-hue apply <image>`, which any other wallpaper picker or script can call
+- **Targets** apply the palette to one app each. Every target does the same three things:
+  turn the palette into that app's config format, write it, and ask the app to reload.
+  Supporting a new app means adding one target.
+
 ## Why
 
 Hyprland users have had wallpaper-based theming for a long time. COSMIC doesn't yet.
@@ -31,7 +42,9 @@ cosmic-hue keeps COSMIC's normal wallpaper settings and makes everything else fo
 - [ ] v0.1: one command, `cosmic-hue apply <image>`, that themes Ghostty
 - [ ] v0.2: also set the COSMIC accent
 - [ ] v0.3: run in the background and react to wallpaper changes
-- [ ] Later: more apps (other terminals, editors), light mode, a settings file
+- [ ] More terminals: kitty, COSMIC Terminal
+- [ ] Docs for using cosmic-hue with other wallpaper pickers (waypaper, Papyrus, …)
+- [ ] Later: editors and other apps, light mode, a settings file (choose which targets are on)
 
 ## License
 
