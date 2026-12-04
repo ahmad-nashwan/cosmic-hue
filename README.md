@@ -34,7 +34,7 @@ cosmic-hue is built as **sources → palette → targets**, so each side can gro
 
 ## Settings
 
-Optional file: `~/.config/cosmic-hue/config.toml`. Changes apply right away while `cosmic-hue watch` runs.
+Run `cosmic-hue config` to open the settings file (it is created, with every option explained, the first time). It lives at `~/.config/cosmic-hue/config.toml`, and changes apply right away while `cosmic-hue watch` runs.
 
 ```toml
 # Which wallpaper color the shell prompt uses:

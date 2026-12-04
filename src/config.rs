@@ -1,4 +1,5 @@
 //! User settings, read from `~/.config/cosmic-hue/config.toml`.
+//! `cosmic-hue config` creates the file (from `TEMPLATE`) and opens it.
 //!
 //! The file is optional: anything missing uses the default. Example:
 //!
@@ -31,6 +32,17 @@ pub struct Config {
     pub prompt: PromptColor,
 }
 
+/// What `cosmic-hue config` writes when there's no settings file yet: every option,
+/// explained, set to its default. Keep this in sync with `Config`.
+pub const TEMPLATE: &str = r#"# cosmic-hue settings. Save the file and your terminal updates right away
+# (while `cosmic-hue watch` is running).
+
+# Which wallpaper color the shell prompt uses:
+#   "second": folders get the wallpaper's main color, the prompt a contrasting one
+#   "main":   the prompt gets the wallpaper's main color, folders the second one
+prompt = "second"
+"#;
+
 /// Folder holding the settings file. The watcher also watches it, so edits apply live.
 pub fn dir() -> PathBuf {
     config_dir().join("cosmic-hue")
@@ -38,8 +50,12 @@ pub fn dir() -> PathBuf {
 
 /// Loads the settings. A missing file means defaults; a broken file prints why and
 /// also uses defaults, so a typo never stops the theming.
+pub fn path() -> PathBuf {
+    dir().join("config.toml")
+}
+
 pub fn load() -> Config {
-    let path = dir().join("config.toml");
+    let path = path();
     let Ok(text) = std::fs::read_to_string(&path) else {
         return Config::default();
     };
@@ -68,6 +84,12 @@ mod tests {
             parse("prompt = \"main\"").unwrap().prompt,
             PromptColor::Main
         );
+    }
+
+    #[test]
+    fn template_is_valid_and_matches_defaults() {
+        let parsed = parse(TEMPLATE).expect("TEMPLATE must parse");
+        assert_eq!(parsed.prompt, Config::default().prompt);
     }
 
     #[test]

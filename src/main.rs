@@ -12,6 +12,7 @@ const USAGE: &str = "usage:
   cosmic-hue watch           follow your COSMIC wallpaper and re-theme when it changes
   cosmic-hue apply <image>   theme your apps from an image (for other wallpaper pickers)
   cosmic-hue show <image>    just print the colors it would pick
+  cosmic-hue config          open the settings file (creates it the first time)
 
 settings: ~/.config/cosmic-hue/config.toml (optional), e.g.
   prompt = \"main\"   # prompt gets the wallpaper's main color (default: \"second\")";
@@ -30,6 +31,7 @@ fn main() {
                 false
             }
         },
+        (Some("config"), None) => edit_config(),
         (Some("apply"), Some(path)) => apply(Path::new(path)),
         (Some("show"), Some(path)) => show_colors(Path::new(path)),
         _ => {
@@ -39,6 +41,49 @@ fn main() {
     };
     if !ok {
         std::process::exit(1);
+    }
+}
+
+/// Creates the settings file if needed, then opens it in the user's editor:
+/// $VISUAL or $EDITOR if set (e.g. nano, runs in this terminal), else the desktop's
+/// default app for text files.
+fn edit_config() -> bool {
+    let path = config::path();
+    if !path.exists() {
+        let created = std::fs::create_dir_all(config::dir())
+            .and_then(|_| std::fs::write(&path, config::TEMPLATE));
+        if let Err(e) = created {
+            eprintln!("could not create {}: {e}", path.display());
+            return false;
+        }
+        println!("created {}", path.display());
+    }
+
+    let editor = ["VISUAL", "EDITOR"]
+        .iter()
+        .filter_map(|var| std::env::var(var).ok())
+        .find(|v| !v.trim().is_empty());
+    // An editor variable may include flags, like "code --wait": first word is the program.
+    let status = match &editor {
+        Some(cmd) => {
+            let mut words = cmd.split_whitespace();
+            let program = words.next().unwrap_or_default();
+            std::process::Command::new(program)
+                .args(words)
+                .arg(&path)
+                .status()
+        }
+        None => std::process::Command::new("xdg-open").arg(&path).status(),
+    };
+    match status {
+        Ok(s) if s.success() => true,
+        _ => {
+            eprintln!(
+                "could not open an editor; edit this file by hand: {}",
+                path.display()
+            );
+            false
+        }
     }
 }
 
