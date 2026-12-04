@@ -41,6 +41,12 @@ Run `cosmic-hue config` to open the settings file (it is created, with every opt
 #   "second": folders get the wallpaper's main color, the prompt a contrasting one (default)
 #   "main":   the prompt gets the wallpaper's main color, folders the second one
 prompt = "second"
+
+# Terminal background:
+#   "dark":          neutral near-black, works with every wallpaper (default)
+#   "tinted":        near-black with a hint of the wallpaper's color
+#   "tinted-strong": a clearly colored dark background (navy, wine, ...)
+background = "dark"
 ```
 
 ## Why
@@ -57,7 +63,7 @@ cosmic-hue keeps COSMIC's normal wallpaper settings and makes everything else fo
 - [ ] Per-monitor wallpapers and slideshows
 - [ ] More terminals: kitty, COSMIC Terminal
 - [ ] Docs for using cosmic-hue with other wallpaper pickers (waypaper, Papyrus, …)
-- [x] Settings file (`prompt` color)
+- [x] Settings file (`prompt` color, `background` style)
 - [ ] Later: editors and other apps, light mode, more settings (which targets are on, color style)
 
 ## License

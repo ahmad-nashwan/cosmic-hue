@@ -5,7 +5,7 @@
 
 use image::imageops::FilterType;
 
-use crate::config::{Config, PromptColor};
+use crate::config::{Background, Config, PromptColor};
 use material_colors::{
     color::Rgb,
     hct::Hct,
@@ -60,7 +60,7 @@ pub fn from_image(path: &std::path::Path, config: &Config) -> Result<Palette, im
         secondary: s.secondary,
         tertiary: s.tertiary,
         primary_container: s.primary_container,
-        background: neutral(5.0),
+        background: background(config.background, Hct::new(s.primary).get_hue()),
         foreground: s.on_surface,
         muted: s.outline,
         error: s.error,
@@ -179,6 +179,16 @@ fn apart_from_error(c: Rgb, error_hue: f64) -> Rgb {
         Hct::from(hct.get_hue(), hct.get_chroma().min(22.0), hct.get_tone()).into()
     } else {
         c
+    }
+}
+
+/// The terminal background for the chosen setting. All three are near-black so text
+/// stays readable; they differ in how much of the wallpaper's hue shows.
+fn background(setting: Background, hue: f64) -> Rgb {
+    match setting {
+        Background::Dark => neutral(5.0),
+        Background::Tinted => Hct::from(hue, 6.0, 7.0).into(),
+        Background::TintedStrong => Hct::from(hue, 12.0, 8.0).into(),
     }
 }
 

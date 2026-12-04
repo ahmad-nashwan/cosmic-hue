@@ -8,6 +8,7 @@
 //! #   "second": the main color goes to folders, the prompt gets a contrasting color (default)
 //! #   "main":   the prompt gets the wallpaper's main color, folders get the second one
 //! prompt = "main"
+//! background = "tinted"
 //! ```
 
 use std::path::PathBuf;
@@ -24,12 +25,22 @@ pub enum PromptColor {
     Second,
 }
 
+#[derive(Deserialize, Default, Clone, Copy, PartialEq, Debug)]
+#[serde(rename_all = "kebab-case")]
+pub enum Background {
+    #[default]
+    Dark,
+    Tinted,
+    TintedStrong,
+}
+
 /// `#[serde(default)]` fills in any setting the file leaves out.
 /// `deny_unknown_fields` turns a typo like `promt = ...` into a clear error.
 #[derive(Deserialize, Default, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub prompt: PromptColor,
+    pub background: Background,
 }
 
 /// What `cosmic-hue config` writes when there's no settings file yet: every option,
@@ -41,6 +52,12 @@ pub const TEMPLATE: &str = r#"# cosmic-hue settings. Save the file and your term
 #   "second": folders get the wallpaper's main color, the prompt a contrasting one
 #   "main":   the prompt gets the wallpaper's main color, folders the second one
 prompt = "second"
+
+# Terminal background:
+#   "dark":          neutral near-black, works with every wallpaper
+#   "tinted":        near-black with a hint of the wallpaper's color
+#   "tinted-strong": a clearly colored dark background (navy, wine, ...)
+background = "dark"
 "#;
 
 /// Folder holding the settings file. The watcher also watches it, so edits apply live.
@@ -90,6 +107,13 @@ mod tests {
     fn template_is_valid_and_matches_defaults() {
         let parsed = parse(TEMPLATE).expect("TEMPLATE must parse");
         assert_eq!(parsed.prompt, Config::default().prompt);
+        assert_eq!(parsed.background, Config::default().background);
+    }
+
+    #[test]
+    fn reads_background_setting() {
+        let c = parse("background = \"tinted-strong\"").unwrap();
+        assert_eq!(c.background, Background::TintedStrong);
     }
 
     #[test]
