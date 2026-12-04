@@ -29,7 +29,7 @@ pub fn hex(c: Rgb) -> String {
 }
 
 /// Reads the image at `path` and builds a dark-mode palette from it.
-pub fn from_image(path: &str) -> Result<Palette, image::ImageError> {
+pub fn from_image(path: &std::path::Path) -> Result<Palette, image::ImageError> {
     // `?` means: if opening fails, stop here and return the error to the caller.
     let img = image::open(path)?;
 

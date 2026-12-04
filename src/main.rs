@@ -1,49 +1,71 @@
 mod palette;
 mod targets;
+mod watch;
 
 use std::io::IsTerminal;
+use std::path::Path;
 
 use material_colors::color::Rgb;
 
 const USAGE: &str = "usage:
-  cosmic-hue apply <image>   theme your apps from an image
+  cosmic-hue watch           follow your COSMIC wallpaper and re-theme when it changes
+  cosmic-hue apply <image>   theme your apps from an image (for other wallpaper pickers)
   cosmic-hue show <image>    just print the colors it would pick";
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
 
     // Match on (command, image path) together. `cmd @ (...)` means "only these words, and call it cmd".
-    let (command, path) = match (args.get(1).map(String::as_str), args.get(2)) {
-        (Some(cmd @ ("apply" | "show")), Some(path)) => (cmd, path.as_str()),
+    let ok = match (args.get(1).map(String::as_str), args.get(2)) {
+        (Some("watch"), None) => match watch::run(|path| {
+            apply(path);
+        }) {
+            Ok(()) => true,
+            Err(e) => {
+                eprintln!("could not watch the COSMIC wallpaper: {e}");
+                false
+            }
+        },
+        (Some("apply"), Some(path)) => apply(Path::new(path)),
+        (Some("show"), Some(path)) => show_colors(Path::new(path)),
         _ => {
             eprintln!("{USAGE}");
-            std::process::exit(1);
+            false
         }
     };
-
-    let palette = match palette::from_image(path) {
-        Ok(p) => p,
-        Err(e) => {
-            eprintln!("could not read {path}: {e}");
-            std::process::exit(1);
-        }
-    };
-
-    if command == "show" {
-        print_palette(path, &palette);
-        return;
+    if !ok {
+        std::process::exit(1);
     }
+}
 
-    // apply: run every target. One target failing doesn't stop the others.
-    let mut failed = false;
+/// Picks colors from the image and runs every target. Returns false if anything failed.
+/// One target failing doesn't stop the others.
+fn apply(path: &Path) -> bool {
+    let Some(palette) = load(path) else { return false };
+    let mut ok = true;
     for target in targets::all() {
         if let Err(e) = target.apply(&palette) {
             eprintln!("{}: failed: {e}", target.name());
-            failed = true;
+            ok = false;
         }
     }
-    if failed {
-        std::process::exit(1);
+    ok
+}
+
+fn show_colors(path: &Path) -> bool {
+    let Some(palette) = load(path) else { return false };
+    print_palette(&path.display().to_string(), &palette);
+    true
+}
+
+/// Builds the palette, printing a friendly message if the image can't be read.
+fn load(path: &Path) -> Option<palette::Palette> {
+    match palette::from_image(path) {
+        Ok(p) => Some(p),
+        Err(e) => {
+            eprintln!("could not read {}: {e}", path.display());
+            None
+        }
     }
 }
 
