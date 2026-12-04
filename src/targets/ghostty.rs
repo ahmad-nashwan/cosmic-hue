@@ -24,7 +24,9 @@ impl Target for Ghostty {
 
         // Ghostty reloads its config when it gets the USR2 signal (Ghostty 1.2+).
         // pkill exits with 1 when no Ghostty is running. That's fine, so we ignore it.
-        let _ = Command::new("pkill").args(["-USR2", "-x", "ghostty"]).status();
+        let _ = Command::new("pkill")
+            .args(["-USR2", "-x", "ghostty"])
+            .status();
 
         println!("ghostty: wrote {}", path.display());
         Ok(())

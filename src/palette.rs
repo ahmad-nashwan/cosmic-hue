@@ -4,9 +4,7 @@
 //! That way we can swap the color engine later without touching any target.
 
 use image::imageops::FilterType;
-use material_colors::{
-    blend::harmonize, color::Rgb, hct::Hct, image::extract_color, theme::ThemeBuilder,
-};
+use material_colors::{color::Rgb, image::extract_color, theme::ThemeBuilder};
 
 /// The colors cosmic-hue picked from a wallpaper.
 pub struct Palette {
@@ -44,7 +42,7 @@ pub fn from_image(path: &std::path::Path) -> Result<Palette, image::ImageError> 
     let s = theme.schemes.dark;
 
     Ok(Palette {
-        ansi: terminal_colors(&s, s.primary),
+        ansi: terminal_colors(&s),
         primary: s.primary,
         secondary: s.secondary,
         tertiary: s.tertiary,
@@ -58,26 +56,29 @@ pub fn from_image(path: &std::path::Path) -> Result<Palette, image::ImageError> 
 
 /// Builds the 16 terminal colors.
 ///
-/// Material You only gives us "accent" colors, but terminals need a red that still looks
-/// red, a green that looks green, etc. So we start from fixed hues and then `harmonize`
-/// each one: it nudges the hue a little toward the wallpaper's main color, so the reds
-/// and greens fit the wallpaper's mood without stopping being red or green.
-fn terminal_colors(s: &material_colors::scheme::Scheme, source: Rgb) -> [Rgb; 16] {
-    // Hues are in degrees on the HCT color wheel (Material's color space).
-    const HUES: [f64; 6] = [25.0, 140.0, 85.0, 265.0, 330.0, 195.0]; // red green yellow blue magenta cyan
-
-    // chroma = how colorful, tone = how light (0 black .. 100 white).
-    // Light-ish tones so they're readable on a dark background.
-    let color = |hue: f64, tone: f64| harmonize(Rgb::from(Hct::from(hue, 50.0, tone)), source);
-
-    let mut ansi = [s.background; 16];
-    ansi[0] = s.surface_container_high; // black: a bit lighter than the background so it's visible
-    ansi[8] = s.outline; // bright black: used for comments / hints
-    ansi[7] = s.on_surface_variant; // white
-    ansi[15] = s.on_surface; // bright white
-    for (i, hue) in HUES.iter().enumerate() {
-        ansi[i + 1] = color(*hue, 70.0); // normal
-        ansi[i + 9] = color(*hue, 80.0); // bright
-    }
-    ansi
+/// Every color comes from the wallpaper's own scheme, so the terminal matches the
+/// wallpaper completely. The trade-off: "green" is whatever soft color the wallpaper
+/// suggests, not a true green. (An earlier "classic" version that kept real hues is in
+/// git history, in case we bring it back as a setting.)
+fn terminal_colors(s: &material_colors::scheme::Scheme) -> [Rgb; 16] {
+    [
+        // normal
+        s.surface_container_high, // 0 black: a bit lighter than the background so it's visible
+        s.error,                  // 1 red: errors stay red-ish, Material keeps it that way
+        s.tertiary,               // 2 green
+        s.secondary,              // 3 yellow
+        s.primary,                // 4 blue
+        s.tertiary_fixed_dim,     // 5 magenta
+        s.secondary_fixed_dim,    // 6 cyan
+        s.on_surface_variant,     // 7 white
+        // bright: the same roles, one step lighter
+        s.outline,                // 8 bright black: comments / hints
+        s.on_error_container,     // 9
+        s.tertiary_fixed,         // 10
+        s.secondary_fixed,        // 11
+        s.primary_fixed,          // 12
+        s.on_tertiary_container,  // 13
+        s.on_secondary_container, // 14
+        s.on_surface,             // 15 bright white
+    ]
 }

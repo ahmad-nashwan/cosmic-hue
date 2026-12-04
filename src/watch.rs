@@ -81,7 +81,10 @@ mod tests {
     #[test]
     fn reads_path_from_cosmic_settings() {
         let text = "(\n    output: \"all\",\n    source: Path(\"/home/me/cloud.jpg\"),\n)";
-        assert_eq!(parse_source(text), Some(PathBuf::from("/home/me/cloud.jpg")));
+        assert_eq!(
+            parse_source(text),
+            Some(PathBuf::from("/home/me/cloud.jpg"))
+        );
     }
 
     #[test]

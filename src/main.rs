@@ -41,7 +41,9 @@ fn main() {
 /// Picks colors from the image and runs every target. Returns false if anything failed.
 /// One target failing doesn't stop the others.
 fn apply(path: &Path) -> bool {
-    let Some(palette) = load(path) else { return false };
+    let Some(palette) = load(path) else {
+        return false;
+    };
     let mut ok = true;
     for target in targets::all() {
         if let Err(e) = target.apply(&palette) {
@@ -53,7 +55,9 @@ fn apply(path: &Path) -> bool {
 }
 
 fn show_colors(path: &Path) -> bool {
-    let Some(palette) = load(path) else { return false };
+    let Some(palette) = load(path) else {
+        return false;
+    };
     print_palette(&path.display().to_string(), &palette);
     true
 }
