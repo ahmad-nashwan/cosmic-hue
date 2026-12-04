@@ -11,12 +11,12 @@ desktop to match: the COSMIC accent color and your terminal theme, live, with no
 
 ```
  wallpaper changes  ──►  pick colors  ──►  apply them everywhere
- (COSMIC settings)       (matugen)         • COSMIC accent
+ (COSMIC settings)       (Material You)    • COSMIC accent
                                            • Ghostty theme
 ```
 
 1. **Watch.** Notice when COSMIC's wallpaper setting changes (by watching its config folder).
-2. **Pick.** Generate a Material You palette from the image with [matugen](https://github.com/InioX/matugen), used as a library.
+2. **Pick.** Generate a Material You palette from the image with [material-colors](https://github.com/Aiving/material-colors), the same color engine [matugen](https://github.com/InioX/matugen) uses.
 3. **Apply.**
    - COSMIC: build a full theme from the new accent with `cosmic-theme`, the same way COSMIC Settings does.
    - Ghostty: write a theme file, then tell Ghostty to reload.
