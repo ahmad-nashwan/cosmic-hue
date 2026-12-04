@@ -4,7 +4,7 @@
 //! That way we can swap the color engine later without touching any target.
 
 use image::imageops::FilterType;
-use material_colors::{color::Rgb, image::extract_color, theme::ThemeBuilder};
+use material_colors::{color::Rgb, hct::Hct, image::extract_color, theme::ThemeBuilder};
 
 /// The colors cosmic-hue picked from a wallpaper.
 pub struct Palette {
@@ -57,28 +57,37 @@ pub fn from_image(path: &std::path::Path) -> Result<Palette, image::ImageError> 
 /// Builds the 16 terminal colors.
 ///
 /// Every color comes from the wallpaper's own scheme, so the terminal matches the
-/// wallpaper completely. The trade-off: "green" is whatever soft color the wallpaper
-/// suggests, not a true green. (An earlier "classic" version that kept real hues is in
-/// git history, in case we bring it back as a setting.)
+/// wallpaper. Material's accents are pale pastels at almost the same lightness as the
+/// text, though, so the prompt, folders and text blended together. `rich` keeps each
+/// accent's hue but makes it more colorful and a bit darker than the text.
+/// (An earlier "classic" version with fixed red/green/blue hues is in git history.)
 fn terminal_colors(s: &material_colors::scheme::Scheme) -> [Rgb; 16] {
+    let normal = |c| rich(c, 74.0);
+    let bright = |c| rich(c, 84.0);
     [
-        // normal
-        s.surface_container_high, // 0 black: a bit lighter than the background so it's visible
-        s.error,                  // 1 red: errors stay red-ish, Material keeps it that way
-        s.tertiary,               // 2 green
-        s.secondary,              // 3 yellow
-        s.primary,                // 4 blue
-        s.tertiary_fixed_dim,     // 5 magenta
-        s.secondary_fixed_dim,    // 6 cyan
-        s.on_surface_variant,     // 7 white
-        // bright: the same roles, one step lighter
-        s.outline,                // 8 bright black: comments / hints
-        s.on_error_container,     // 9
-        s.tertiary_fixed,         // 10
-        s.secondary_fixed,        // 11
-        s.primary_fixed,          // 12
-        s.on_tertiary_container,  // 13
-        s.on_secondary_container, // 14
-        s.on_surface,             // 15 bright white
+        s.surface_container_high,      // 0 black: a bit lighter than the background
+        normal(s.error),               // 1 red
+        normal(s.tertiary),            // 2 green
+        normal(s.secondary),           // 3 yellow
+        normal(s.primary),             // 4 blue
+        normal(s.tertiary_fixed_dim),  // 5 magenta
+        normal(s.secondary_fixed_dim), // 6 cyan
+        s.on_surface_variant,          // 7 white
+        s.outline,                     // 8 bright black: comments / hints
+        bright(s.error),               // 9
+        bright(s.tertiary),            // 10
+        bright(s.secondary),           // 11
+        bright(s.primary),             // 12
+        bright(s.tertiary_fixed_dim),  // 13
+        bright(s.secondary_fixed_dim), // 14
+        s.on_surface,                  // 15 bright white
     ]
+}
+
+/// Same hue as `c`, but at least this colorful, at the given lightness (tone 0-100).
+const MIN_CHROMA: f64 = 55.0;
+
+fn rich(c: Rgb, tone: f64) -> Rgb {
+    let hct = Hct::new(c);
+    Hct::from(hct.get_hue(), hct.get_chroma().max(MIN_CHROMA), tone).into()
 }
