@@ -1,3 +1,4 @@
+mod config;
 mod palette;
 mod targets;
 mod watch;
@@ -10,7 +11,10 @@ use material_colors::color::Rgb;
 const USAGE: &str = "usage:
   cosmic-hue watch           follow your COSMIC wallpaper and re-theme when it changes
   cosmic-hue apply <image>   theme your apps from an image (for other wallpaper pickers)
-  cosmic-hue show <image>    just print the colors it would pick";
+  cosmic-hue show <image>    just print the colors it would pick
+
+settings: ~/.config/cosmic-hue/config.toml (optional), e.g.
+  prompt = \"main\"   # prompt gets the wallpaper's main color (default: \"second\")";
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -64,7 +68,7 @@ fn show_colors(path: &Path) -> bool {
 
 /// Builds the palette, printing a friendly message if the image can't be read.
 fn load(path: &Path) -> Option<palette::Palette> {
-    match palette::from_image(path) {
+    match palette::from_image(path, &config::load()) {
         Ok(p) => Some(p),
         Err(e) => {
             eprintln!("could not read {}: {e}", path.display());

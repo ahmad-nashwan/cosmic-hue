@@ -32,6 +32,17 @@ cosmic-hue is built as **sources → palette → targets**, so each side can gro
   turn the palette into that app's config format, write it, and ask the app to reload.
   Supporting a new app means adding one target.
 
+## Settings
+
+Optional file: `~/.config/cosmic-hue/config.toml`. Changes apply right away while `cosmic-hue watch` runs.
+
+```toml
+# Which wallpaper color the shell prompt uses:
+#   "second": folders get the wallpaper's main color, the prompt a contrasting one (default)
+#   "main":   the prompt gets the wallpaper's main color, folders the second one
+prompt = "second"
+```
+
 ## Why
 
 Hyprland users have had wallpaper-based theming for a long time. COSMIC doesn't yet.
@@ -46,7 +57,8 @@ cosmic-hue keeps COSMIC's normal wallpaper settings and makes everything else fo
 - [ ] Per-monitor wallpapers and slideshows
 - [ ] More terminals: kitty, COSMIC Terminal
 - [ ] Docs for using cosmic-hue with other wallpaper pickers (waypaper, Papyrus, …)
-- [ ] Later: editors and other apps, light mode, a settings file (choose which targets are on)
+- [x] Settings file (`prompt` color)
+- [ ] Later: editors and other apps, light mode, more settings (which targets are on, color style)
 
 ## License
 

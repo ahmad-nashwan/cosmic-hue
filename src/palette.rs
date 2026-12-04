@@ -4,6 +4,8 @@
 //! That way we can swap the color engine later without touching any target.
 
 use image::imageops::FilterType;
+
+use crate::config::{Config, PromptColor};
 use material_colors::{
     color::Rgb,
     hct::Hct,
@@ -33,7 +35,7 @@ pub fn hex(c: Rgb) -> String {
 }
 
 /// Reads the image at `path` and builds a dark-mode palette from it.
-pub fn from_image(path: &std::path::Path) -> Result<Palette, image::ImageError> {
+pub fn from_image(path: &std::path::Path, config: &Config) -> Result<Palette, image::ImageError> {
     // `?` means: if opening fails, stop here and return the error to the caller.
     let img = image::open(path)?;
 
@@ -53,7 +55,7 @@ pub fn from_image(path: &std::path::Path) -> Result<Palette, image::ImageError> 
     let s = ThemeBuilder::with_source(ranked[0]).build().schemes.dark;
 
     Ok(Palette {
-        ansi: terminal_colors(&s, &ranked),
+        ansi: terminal_colors(&s, &ranked, config),
         primary: s.primary,
         secondary: s.secondary,
         tertiary: s.tertiary,
@@ -70,28 +72,41 @@ pub fn from_image(path: &std::path::Path) -> Result<Palette, image::ImageError> 
 /// History, so nobody repeats it: fixed red/green/blue hues clashed with strong
 /// wallpapers; Material's own roles added a "contrast" hue (yellow on a red wallpaper);
 /// forcing high colorfulness looked neon. Picture colors, softened, looked best.
-fn terminal_colors(s: &material_colors::scheme::Scheme, ranked: &[Rgb]) -> [Rgb; 16] {
-    let [blue, green, yellow, magenta, cyan] = pick_distinct(ranked, Hct::new(s.primary).get_hue());
+fn terminal_colors(
+    s: &material_colors::scheme::Scheme,
+    ranked: &[Rgb],
+    config: &Config,
+) -> [Rgb; 16] {
+    let [main, second, yellow, magenta, cyan] =
+        pick_distinct(ranked, Hct::new(s.primary).get_hue());
+    // Bash's prompt uses "green", `ls` shows folders in "blue". The setting decides which
+    // of the two gets the wallpaper's main color.
+    let (blue, green) = match config.prompt {
+        PromptColor::Second => (main, second),
+        PromptColor::Main => (second, main),
+    };
 
-    let normal = |c| soften(c, 72.0);
-    let bright = |c| soften(c, 82.0);
+    // Colors close to the error red get toned down, so errors stay the loudest red.
+    let error_hue = Hct::new(s.error).get_hue();
+    let normal = |c| apart_from_error(soften(c, 72.0), error_hue);
+    let bright = |c| apart_from_error(soften(c, 82.0), error_hue);
     [
-        neutral(20.0),        // 0 black: dark grey, visible on the background
-        normal(s.error),      // 1 red: errors stay red
-        normal(green),        // 2 green (bash prompt)
-        normal(yellow),       // 3 yellow
-        normal(blue),         // 4 blue (folders)
-        normal(magenta),      // 5 magenta
-        normal(cyan),         // 6 cyan
-        s.on_surface_variant, // 7 white
-        neutral(55.0),        // 8 bright black: comments / hints
-        bright(s.error),      // 9
-        bright(green),        // 10
-        bright(yellow),       // 11
-        bright(blue),         // 12
-        bright(magenta),      // 13
-        bright(cyan),         // 14
-        s.on_surface,         // 15 bright white
+        neutral(20.0),         // 0 black: dark grey, visible on the background
+        soften(s.error, 72.0), // 1 red: errors keep their full red
+        normal(green),         // 2 green (bash prompt)
+        normal(yellow),        // 3 yellow
+        normal(blue),          // 4 blue (folders)
+        normal(magenta),       // 5 magenta
+        normal(cyan),          // 6 cyan
+        s.on_surface_variant,  // 7 white
+        neutral(55.0),         // 8 bright black: comments / hints
+        soften(s.error, 82.0), // 9
+        bright(green),         // 10
+        bright(yellow),        // 11
+        bright(blue),          // 12
+        bright(magenta),       // 13
+        bright(cyan),          // 14
+        s.on_surface,          // 15 bright white
     ]
 }
 
@@ -156,6 +171,17 @@ fn soften(c: Rgb, tone: f64) -> Rgb {
     let chroma = (hct.get_chroma() * 1.4).clamp(26.0, max);
     Hct::from(hue, chroma, tone).into()
 }
+/// If `c` is within 30 degrees of the error color's hue, make it a dusty, less colorful
+/// version (e.g. pink folders on a red wallpaper become dusty rose instead of error-red).
+fn apart_from_error(c: Rgb, error_hue: f64) -> Rgb {
+    let hct = Hct::new(c);
+    if hue_distance(hct.get_hue(), error_hue) < 30.0 {
+        Hct::from(hct.get_hue(), hct.get_chroma().min(22.0), hct.get_tone()).into()
+    } else {
+        c
+    }
+}
+
 /// A near-grey at the given tone, so the background stays dark whatever the wallpaper.
 fn neutral(tone: f64) -> Rgb {
     Hct::from(0.0, 0.0, tone).into()

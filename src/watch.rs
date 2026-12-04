@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use notify::{RecursiveMode, Watcher};
+use notify::{EventKind, RecursiveMode, Watcher};
 
 use crate::targets::config_dir;
 
@@ -43,10 +43,11 @@ fn parse_source(text: &str) -> Option<PathBuf> {
 /// `apply` is the function that themes all targets (it lives in main.rs).
 pub fn run(apply: impl Fn(&Path)) -> Result<(), notify::Error> {
     let mut last: Option<PathBuf> = None;
-    let mut check = || match current_wallpaper() {
+    // `force` re-themes even if the wallpaper didn't change (used when settings change).
+    let mut check = |force: bool| match current_wallpaper() {
         // Only re-theme when the wallpaper really changed: COSMIC often writes the
         // file several times in a row, and we don't want to do the work each time.
-        Some(path) if last.as_ref() != Some(&path) => {
+        Some(path) if force || last.as_ref() != Some(&path) => {
             println!("wallpaper: {}", path.display());
             apply(&path);
             last = Some(path);
@@ -55,7 +56,7 @@ pub fn run(apply: impl Fn(&Path)) -> Result<(), notify::Error> {
         None => eprintln!("wallpaper is not a single image file, skipping"),
     };
 
-    check();
+    check(false);
 
     // The watcher sends events into this channel; we read them in the loop below.
     let (tx, rx) = mpsc::channel();
@@ -63,13 +64,34 @@ pub fn run(apply: impl Fn(&Path)) -> Result<(), notify::Error> {
     // Watch the folder, not the file: COSMIC replaces the file (write + rename),
     // and a watch on the old file would stop working after the first change.
     watcher.watch(&background_dir(), RecursiveMode::NonRecursive)?;
-    println!("watching for wallpaper changes (Ctrl+C to stop)");
+    // Also watch our own settings folder, so editing config.toml applies right away.
+    let settings = crate::config::dir();
+    std::fs::create_dir_all(&settings).ok();
+    watcher.watch(&settings, RecursiveMode::NonRecursive)?;
+    println!("watching for wallpaper and settings changes (Ctrl+C to stop)");
 
-    while rx.recv().is_ok() {
+    // Each message is a `Result<Event>`. Linux also reports plain *reads* of a file
+    // ("access" events); we read these files ourselves, so reacting to reads would loop
+    // forever. Only real changes count.
+    let is_change = |msg: &notify::Result<notify::Event>| {
+        msg.as_ref()
+            .is_ok_and(|e| !matches!(e.kind, EventKind::Access(_)))
+    };
+    let is_settings = |msg: &notify::Result<notify::Event>| {
+        msg.as_ref()
+            .is_ok_and(|e| e.paths.iter().any(|p| p.starts_with(&settings)))
+    };
+    while let Ok(msg) = rx.recv() {
+        if !is_change(&msg) {
+            continue;
+        }
         // Wait a moment and swallow the burst of events from one save, then check once.
         std::thread::sleep(Duration::from_millis(200));
-        while rx.try_recv().is_ok() {}
-        check();
+        let mut force = is_settings(&msg);
+        while let Ok(more) = rx.try_recv() {
+            force |= is_change(&more) && is_settings(&more);
+        }
+        check(force);
     }
     Ok(())
 }
