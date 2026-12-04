@@ -4,7 +4,13 @@
 //! That way we can swap the color engine later without touching any target.
 
 use image::imageops::FilterType;
-use material_colors::{color::Rgb, hct::Hct, image::extract_color, theme::ThemeBuilder};
+use material_colors::{
+    color::Rgb,
+    hct::Hct,
+    quantize::{Quantizer, QuantizerCelebi},
+    score::Score,
+    theme::ThemeBuilder,
+};
 
 /// The colors cosmic-hue picked from a wallpaper.
 pub struct Palette {
@@ -37,57 +43,76 @@ pub fn from_image(path: &std::path::Path) -> Result<Palette, image::ImageError> 
     // Turn the raw bytes into a list of colors the library understands.
     let pixels: Vec<Rgb> = small.pixels().map(|p| Rgb::new(p[0], p[1], p[2])).collect();
 
-    // The Material You algorithm: find the best "source" color, then build a full scheme.
-    let theme = ThemeBuilder::with_source(extract_color(&pixels)).build();
-    let s = theme.schemes.dark;
+    // Group the pixels into at most 128 colors, then rank them: colors that cover a lot
+    // of the image and are distinct from each other come first.
+    // `filter: false` keeps dark or dull colors too, since they're part of the picture.
+    let quantized = QuantizerCelebi::quantize(&pixels, 128);
+    let ranked = Score::score(&quantized.color_to_count, Some(6), None, Some(false));
+
+    // The top color drives Material You's scheme (accent, text, selection...).
+    let s = ThemeBuilder::with_source(ranked[0]).build().schemes.dark;
 
     Ok(Palette {
-        ansi: terminal_colors(&s),
+        ansi: terminal_colors(&s, &ranked),
         primary: s.primary,
         secondary: s.secondary,
         tertiary: s.tertiary,
         primary_container: s.primary_container,
-        background: s.background,
+        background: neutral(5.0),
         foreground: s.on_surface,
         muted: s.outline,
         error: s.error,
     })
 }
 
-/// Builds the 16 terminal colors.
+/// Builds the 16 terminal colors from colors that really appear in the wallpaper.
 ///
-/// Every color comes from the wallpaper's own scheme, so the terminal matches the
-/// wallpaper. Material's accents are pale pastels at almost the same lightness as the
-/// text, though, so the prompt, folders and text blended together. `rich` keeps each
-/// accent's hue but makes it more colorful and a bit darker than the text.
-/// (An earlier "classic" version with fixed red/green/blue hues is in git history.)
-fn terminal_colors(s: &material_colors::scheme::Scheme) -> [Rgb; 16] {
-    let normal = |c| rich(c, 74.0);
-    let bright = |c| rich(c, 84.0);
+/// History, so nobody repeats it: fixed red/green/blue hues clashed with strong
+/// wallpapers; Material's own roles added a "contrast" hue (yellow on a red wallpaper);
+/// forcing high colorfulness looked neon. Picture colors, softened, looked best.
+fn terminal_colors(s: &material_colors::scheme::Scheme, ranked: &[Rgb]) -> [Rgb; 16] {
+    // Ranked image colors, padded with neighbors of the main hue if the image has few colors.
+    let main = Hct::new(s.primary);
+    let pick = |i: usize| {
+        ranked
+            .get(i)
+            .copied()
+            .unwrap_or_else(|| Hct::from(main.get_hue() + 20.0 * i as f64, 35.0, 70.0).into())
+    };
+    // Which picture color goes to which terminal slot. Blue (folders) gets the main color.
+    let [blue, green, yellow, magenta, cyan] = [pick(0), pick(1), pick(2), pick(3), pick(4)];
+
+    let normal = |c| soften(c, 72.0);
+    let bright = |c| soften(c, 82.0);
     [
-        s.surface_container_high,      // 0 black: a bit lighter than the background
-        normal(s.error),               // 1 red
-        normal(s.tertiary),            // 2 green
-        normal(s.secondary),           // 3 yellow
-        normal(s.primary),             // 4 blue
-        normal(s.tertiary_fixed_dim),  // 5 magenta
-        normal(s.secondary_fixed_dim), // 6 cyan
-        s.on_surface_variant,          // 7 white
-        s.outline,                     // 8 bright black: comments / hints
-        bright(s.error),               // 9
-        bright(s.tertiary),            // 10
-        bright(s.secondary),           // 11
-        bright(s.primary),             // 12
-        bright(s.tertiary_fixed_dim),  // 13
-        bright(s.secondary_fixed_dim), // 14
-        s.on_surface,                  // 15 bright white
+        neutral(20.0),        // 0 black: dark grey, visible on the background
+        normal(s.error),      // 1 red: errors stay red
+        normal(green),        // 2 green (bash prompt)
+        normal(yellow),       // 3 yellow
+        normal(blue),         // 4 blue (folders)
+        normal(magenta),      // 5 magenta
+        normal(cyan),         // 6 cyan
+        s.on_surface_variant, // 7 white
+        neutral(55.0),        // 8 bright black: comments / hints
+        bright(s.error),      // 9
+        bright(green),        // 10
+        bright(yellow),       // 11
+        bright(blue),         // 12
+        bright(magenta),      // 13
+        bright(cyan),         // 14
+        s.on_surface,         // 15 bright white
     ]
 }
 
-/// Same hue as `c`, but at least this colorful, at the given lightness (tone 0-100).
-const MIN_CHROMA: f64 = 55.0;
-
-fn rich(c: Rgb, tone: f64) -> Rgb {
+/// Keeps the hue of `c`, sets its lightness (tone 0-100), and keeps colorfulness
+/// (chroma) in a calm range: dull colors get a bit more, loud ones are toned down.
+fn soften(c: Rgb, tone: f64) -> Rgb {
     let hct = Hct::new(c);
-    Hct::from(hct.get_hue(), hct.get_chroma().max(MIN_CHROMA), tone).into()
+    let chroma = (hct.get_chroma() * 1.4).clamp(30.0, 40.0);
+    Hct::from(hct.get_hue(), chroma, tone).into()
+}
+
+/// A near-grey at the given tone, so the background stays dark whatever the wallpaper.
+fn neutral(tone: f64) -> Rgb {
+    Hct::from(0.0, 0.0, tone).into()
 }
