@@ -32,6 +32,17 @@ cosmic-hue is built as **sources → palette → targets**, so each side can gro
   turn the palette into that app's config format, write it, and ask the app to reload.
   Supporting a new app means adding one target.
 
+## Install
+
+```sh
+cargo install --path .
+# start it now and on every login:
+cp contrib/cosmic-hue.service ~/.config/systemd/user/
+systemctl --user enable --now cosmic-hue
+```
+
+Then add `theme = cosmic-hue` to your Ghostty config.
+
 ## Settings
 
 Run `cosmic-hue config` to open the settings file (it is created, with every option explained, the first time). It lives at `~/.config/cosmic-hue/config.toml`, and changes apply right away while `cosmic-hue watch` runs.
@@ -59,7 +70,7 @@ cosmic-hue keeps COSMIC's normal wallpaper settings and makes everything else fo
 - [x] v0.1: `cosmic-hue apply <image>` themes Ghostty
 - [x] v0.2: `cosmic-hue watch` follows the COSMIC wallpaper and re-themes on change
 - [ ] v0.3: also set the COSMIC accent
-- [ ] Start automatically on login
+- [x] Start automatically on login (systemd user service)
 - [ ] Per-monitor wallpapers and slideshows
 - [ ] More terminals: kitty, COSMIC Terminal
 - [ ] Docs for using cosmic-hue with other wallpaper pickers (waypaper, Papyrus, …)

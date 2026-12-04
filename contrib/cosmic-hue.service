@@ -1,0 +1,21 @@
+# Starts `cosmic-hue watch` every time you log in.
+#
+# Install:
+#   cp contrib/cosmic-hue.service ~/.config/systemd/user/
+#   systemctl --user enable --now cosmic-hue
+# Logs:   journalctl --user -u cosmic-hue
+# Remove: systemctl --user disable --now cosmic-hue
+
+[Unit]
+Description=cosmic-hue: theme apps from the COSMIC wallpaper
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# %h is your home folder. Change this if cosmic-hue is installed elsewhere.
+ExecStart=%h/.cargo/bin/cosmic-hue watch
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target
