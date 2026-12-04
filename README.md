@@ -75,6 +75,8 @@ cosmic-hue keeps COSMIC's normal wallpaper settings and makes everything else fo
 - [ ] More terminals: kitty, COSMIC Terminal
 - [ ] Docs for using cosmic-hue with other wallpaper pickers (waypaper, Papyrus, …)
 - [x] Settings file (`prompt` color, `background` style)
+- [ ] First public release: GitHub repo, license, screenshot/GIF, release binaries
+- [ ] Installer: one-line `install.sh` (prebuilt binary + autostart), then COPR (Fedora), AUR, .deb (Pop!_OS), crates.io
 - [ ] Later: editors and other apps, light mode, more settings (which targets are on, color style)
 
 ## License
