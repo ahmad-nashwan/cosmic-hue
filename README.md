@@ -105,7 +105,7 @@ cosmic-hue is structured as **sources → palette → targets**, so each side gr
 
 - **Sources**: COSMIC's wallpaper setting (`watch`) or any image path (`apply <image>`).
 - **Palette**: Extracts a color-library-agnostic `Palette` so targets never depend on `material-colors` directly.
-- **Targets**: One small module per app implementing the `Target` trait in [`src/targets/`](src/targets/mod.rs).
+- **Targets**: One small module per app implementing the `Target` trait in [`src/targets/`](src/targets/mod.rs). See [CONTRIBUTING.md](CONTRIBUTING.md) if you'd like to add a new app.
 
 ## Why
 
