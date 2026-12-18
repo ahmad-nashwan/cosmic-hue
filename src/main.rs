@@ -1,5 +1,6 @@
 mod config;
 mod palette;
+mod setup;
 mod targets;
 mod watch;
 
@@ -12,6 +13,7 @@ const USAGE: &str = "usage:
   cosmic-hue watch           follow your COSMIC wallpaper and re-theme when it changes
   cosmic-hue apply <image>   theme your apps from an image (for other wallpaper pickers)
   cosmic-hue show <image>    just print the colors it would pick
+  cosmic-hue setup           interactively enable theming in your installed terminals
   cosmic-hue config          open the settings file (creates it the first time)
   cosmic-hue --version       print the version
   cosmic-hue --help          show this help
@@ -39,6 +41,7 @@ fn main() {
                 false
             }
         },
+        ["setup"] => setup::run(),
         ["config"] => edit_config(),
         ["apply", path] => apply(Path::new(path)),
         ["show", path] => show_colors(Path::new(path)),

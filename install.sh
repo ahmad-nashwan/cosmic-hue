@@ -57,9 +57,27 @@ case ":$PATH:" in
 esac
 
 echo ""
-echo "Done! To theme your terminal too (optional, one-time setup):"
-echo "  COSMIC Terminal: View -> Settings -> Appearance -> Dark color scheme -> cosmic-hue"
-echo "  Ghostty (1.2+):  add 'theme = cosmic-hue' to ~/.config/ghostty/config"
-echo "  kitty:           add 'include cosmic-hue.conf' to ~/.config/kitty/kitty.conf"
+if "${INSTALL_DIR}/cosmic-hue" --help 2>/dev/null | grep -q "setup"; then
+    if [ -r /dev/tty ] && [ -w /dev/tty ]; then
+        printf "Set up terminal theming now? [y/N] " >/dev/tty
+        read -r reply </dev/tty || reply=""
+        case "$reply" in
+            [yY]|[yY][eE][sS])
+                "${INSTALL_DIR}/cosmic-hue" setup </dev/tty
+                ;;
+            *)
+                echo "Skipped. Run 'cosmic-hue setup' anytime to enable terminal theming."
+                ;;
+        esac
+    else
+        echo "Run 'cosmic-hue setup' anytime to enable terminal theming."
+    fi
+else
+    echo "Done! To theme your terminal too (optional, one-time setup):"
+    echo "  COSMIC Terminal: View -> Settings -> Appearance -> Dark color scheme -> cosmic-hue"
+    echo "  Ghostty (1.2+):  add 'theme = cosmic-hue' to ~/.config/ghostty/config"
+    echo "  kitty:           add 'include cosmic-hue.conf' to ~/.config/kitty/kitty.conf"
+fi
+
 echo ""
 echo "Run 'cosmic-hue config' anytime to customize accent, prompt, background, or targets."

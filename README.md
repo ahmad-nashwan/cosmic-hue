@@ -20,7 +20,7 @@ desktop to match — the COSMIC accent color and your terminal theme — live, w
 3. **Apply.**
    - **COSMIC desktop**: loads your existing theme builder (preserving frosted glass, corner radii, gaps, spacing, etc.), updates the accent color, and rebuilds the full theme with `cosmic-theme` — the same way COSMIC Settings does.
    - **COSMIC Terminal**: updates a `cosmic-hue` dark color scheme inside `com.system76.CosmicTerm` (reloads live, leaves all your other schemes untouched).
-   - **Ghostty / kitty**: writes a separate theme file and signals running windows to reload, without editing your main terminal config.
+   - **Ghostty / kitty**: writes a separate theme file and signals running windows to reload.
 
 ## Install
 
@@ -30,7 +30,7 @@ desktop to match — the COSMIC accent color and your terminal theme — live, w
 curl -fsSL https://raw.githubusercontent.com/ahmad-nashwan/cosmic-hue/main/install.sh | bash
 ```
 
-This installs `cosmic-hue` to `~/.local/bin`, sets up the systemd user service, and starts it now and on every login.
+This installs `cosmic-hue` to `~/.local/bin`, sets up and starts the systemd user service, and asks if you'd like to enable terminal theming right away.
 
 ### Build from source
 
@@ -42,7 +42,15 @@ systemctl --user enable --now cosmic-hue
 
 ### Terminal setup (optional, one-time)
 
-None of the terminal targets edit your existing terminal config — opt in once for whichever terminal you use:
+`cosmic-hue` never edits your terminal config without asking. Run:
+
+```sh
+cosmic-hue setup
+```
+
+It detects installed terminals (COSMIC Terminal, Ghostty, kitty), shows the exact change for each one, asks `[y/N]`, and saves a `.cosmic-hue.bak` backup before editing any existing config file.
+
+Or set it up by hand:
 
 - **COSMIC Terminal**: View → Settings → Appearance → Dark color scheme → `cosmic-hue`
 - **Ghostty (1.2+ required)**: add `theme = cosmic-hue` to `~/.config/ghostty/config` *(live reload uses `SIGUSR2`, which older Ghostty versions do not handle — disable `ghostty = false` under `[targets]` if you run an older version)*
@@ -54,6 +62,7 @@ None of the terminal targets edit your existing terminal config — opt in once 
 cosmic-hue watch           # follow your COSMIC wallpaper and settings live
 cosmic-hue apply <image>   # theme all enabled targets from any image
 cosmic-hue show <image>    # preview the picked palette in your terminal
+cosmic-hue setup           # interactively enable theming in your terminals
 cosmic-hue config          # open ~/.config/cosmic-hue/config.toml
 ```
 
