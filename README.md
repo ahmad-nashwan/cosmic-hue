@@ -1,38 +1,54 @@
 # cosmic-hue
 
-> Your COSMIC desktop, tinted by your wallpaper.
+Wallpaper-based theming for the COSMIC desktop.
 
-Change your wallpaper in COSMIC Settings, and **cosmic-hue** re-colors the rest of your
-desktop to match — the COSMIC accent color and your terminal theme — live, with no logout.
+cosmic-hue follows your COSMIC wallpaper and applies matching colors to the COSMIC accent and to your terminals. Changes apply live, without logging out.
+
+## What it does
+
+cosmic-hue watches COSMIC's wallpaper setting. When it changes, it reads the image, picks a color palette from it, and applies that palette to:
+
+- the COSMIC accent color (both dark and light mode)
+- your terminal (COSMIC Terminal, Ghostty, kitty)
+
+You can turn any of these off in the config file.
 
 ## How it works
 
-```
- wallpaper changes  ──►  pick colors  ──►  apply them everywhere
- (COSMIC settings)       (Material You)    • COSMIC accent (dark & light)
-                                           • COSMIC Terminal
-                                           • Ghostty
-                                           • kitty
-```
+1. It watches COSMIC's config folder for changes (using inotify) and reads the new wallpaper path when it changes.
+2. It builds a palette from the image with the [material-colors](https://github.com/Aiving/material-colors) library. The terminal colors are picked from colors that actually appear in the wallpaper, softened so they stay readable.
+3. It applies the palette to each enabled app. If one app fails, the others still get themed.
 
-1. **Watch.** Notices when COSMIC's wallpaper setting changes by watching its config folder (`notify` / inotify).
-2. **Pick.** Generates a Material You palette from the image with [material-colors](https://github.com/Aiving/material-colors) and builds distinct, readable ANSI terminal colors in HCT color space.
-3. **Apply.**
-   - **COSMIC desktop**: loads your existing theme builder (preserving frosted glass, corner radii, gaps, spacing, etc.), updates the accent color, and rebuilds the full theme with `cosmic-theme` — the same way COSMIC Settings does.
-   - **COSMIC Terminal**: updates a `cosmic-hue` dark color scheme inside `com.system76.CosmicTerm` (reloads live, leaves all your other schemes untouched).
-   - **Ghostty / kitty**: writes a separate theme file and signals running windows to reload.
+For the COSMIC accent, it loads your existing theme settings, changes only the accent, and rebuilds the theme the same way COSMIC Settings does. Your frosted glass, corner radii, gaps and spacing stay exactly as you set them.
+
+## What it leaves alone
+
+cosmic-hue never edits your main terminal config without asking. It writes its own separate theme files, and `cosmic-hue setup` only changes a terminal config if you say yes — saving a `.cosmic-hue.bak` backup first. If you don't like it, remove that one line (or restore the backup) and everything is back to normal.
+
+| App | What cosmic-hue writes |
+| --- | --- |
+| COSMIC Terminal | a color scheme named `cosmic-hue`, added next to your existing schemes |
+| Ghostty | `~/.config/ghostty/themes/cosmic-hue` |
+| kitty | `~/.config/kitty/cosmic-hue.conf` |
+
+Files are written atomically, so a terminal that reloads at the wrong moment never sees a half-written file.
+
+## Requirements
+
+- COSMIC desktop
+- Linux on x86_64 or aarch64
+- systemd, if you want it to start on login (without it you can run `cosmic-hue watch` yourself)
+- Ghostty 1.2 or newer if you use Ghostty
 
 ## Install
-
-### Prebuilt binary (recommended)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ahmad-nashwan/cosmic-hue/main/install.sh | bash
 ```
 
-This installs `cosmic-hue` to `~/.local/bin`, sets up and starts the systemd user service, and asks if you'd like to enable terminal theming right away.
+This puts `cosmic-hue` in `~/.local/bin`, sets up a systemd user service, starts it now and on every login, and asks if you want to set up terminal theming right away. Make sure `~/.local/bin` is in your `PATH`.
 
-### Build from source
+To build from source instead:
 
 ```sh
 cargo install --path . --locked
@@ -40,62 +56,67 @@ cp contrib/cosmic-hue.service ~/.config/systemd/user/
 systemctl --user enable --now cosmic-hue
 ```
 
-### Terminal setup (optional, one-time)
+## Terminal setup
 
-`cosmic-hue` never edits your terminal config without asking. Run:
+The installer asks if you want to set this up right away. If you skipped it (or built from source), run:
 
 ```sh
 cosmic-hue setup
 ```
 
-It detects installed terminals (COSMIC Terminal, Ghostty, kitty), shows the exact change for each one, asks `[y/N]`, and saves a `.cosmic-hue.bak` backup before editing any existing config file.
+It detects which terminals you have installed (COSMIC Terminal, Ghostty, kitty), shows the exact change for each one, asks `[y/N]`, and backs up any existing config file (`*.cosmic-hue.bak`) before editing it.
 
 Or set it up by hand:
 
-- **COSMIC Terminal**: View → Settings → Appearance → Dark color scheme → `cosmic-hue`
-- **Ghostty (1.2+ required)**: add `theme = cosmic-hue` to `~/.config/ghostty/config` *(live reload uses `SIGUSR2`, which older Ghostty versions do not handle — disable `ghostty = false` under `[targets]` if you run an older version)*
-- **kitty**: add `include cosmic-hue.conf` to `~/.config/kitty/kitty.conf`
+- COSMIC Terminal: View, Settings, Appearance, then set the dark color scheme to `cosmic-hue`
+- Ghostty: add `theme = cosmic-hue` to `~/.config/ghostty/config`
+- kitty: add `include cosmic-hue.conf` to `~/.config/kitty/kitty.conf`
+
+After that, running terminals pick up every wallpaper change on their own.
 
 ## Usage
 
 ```sh
 cosmic-hue watch           # follow your COSMIC wallpaper and settings live
-cosmic-hue apply <image>   # theme all enabled targets from any image
-cosmic-hue show <image>    # preview the picked palette in your terminal
+cosmic-hue apply <image>   # theme everything from any image
+cosmic-hue show <image>    # preview the picked colors in your terminal, changes nothing
 cosmic-hue setup           # interactively enable theming in your terminals
-cosmic-hue config          # open ~/.config/cosmic-hue/config.toml
+cosmic-hue config          # open the settings file
 ```
 
-### Using with other wallpaper pickers
+`show` is a good way to see what a wallpaper will look like before you commit to it.
 
-Any wallpaper picker or script that supports a post-change command can call `cosmic-hue apply`:
+### Other wallpaper pickers
 
-- **waypaper** (`~/.config/waypaper/config.ini`):
-  ```ini
-  post_command = cosmic-hue apply "$wallpaper"
-  ```
-- **Scripts / custom pickers**:
-  ```sh
-  cosmic-hue apply /path/to/wallpaper.jpg
-  ```
+`watch` only follows COSMIC's own wallpaper setting. If you change wallpapers some other way, call `apply` from your picker. With waypaper, for example, put this in `~/.config/waypaper/config.ini`:
+
+```ini
+post_command = cosmic-hue apply "$wallpaper"
+```
+
+Any script works too:
+
+```sh
+cosmic-hue apply /path/to/wallpaper.jpg
+```
 
 ## Settings
 
-Run `cosmic-hue config` to create and open `~/.config/cosmic-hue/config.toml`. Changes apply immediately while `cosmic-hue watch` is running.
+Run `cosmic-hue config` to create and open `~/.config/cosmic-hue/config.toml`. While `watch` is running, changes apply as soon as you save.
 
 ```toml
-# Which wallpaper color the COSMIC desktop accent uses:
-#   "primary":   the wallpaper's main color (default, harmonious)
+# Which wallpaper color the COSMIC accent uses:
+#   "primary":   the wallpaper's main color (harmonious)
 #   "secondary": a contrasting second color from the wallpaper (pops more)
 accent = "primary"
 
 # Which wallpaper color the shell prompt uses:
-#   "secondary": folders get the wallpaper's primary color, the prompt gets a contrasting one (default)
+#   "secondary": folders get the wallpaper's primary color, the prompt gets a contrasting one
 #   "primary":   the prompt gets the wallpaper's primary color, folders get the secondary one
 prompt = "secondary"
 
 # Terminal background:
-#   "dark":          neutral near-black, works with every wallpaper (default)
+#   "dark":          neutral near-black, works with every wallpaper
 #   "tinted":        near-black with a hint of the wallpaper's color
 #   "tinted-strong": a clearly colored dark background (navy, wine, ...)
 background = "dark"
@@ -108,24 +129,26 @@ cosmic-term = true
 kitty = true
 ```
 
-## Design
+A typo in this file, like `promt = "primary"`, is reported and the defaults are used, so it never stops your theming from working.
 
-cosmic-hue is structured as **sources → palette → targets**, so each side grows independently:
+## Uninstall
 
-- **Sources**: COSMIC's wallpaper setting (`watch`) or any image path (`apply <image>`).
-- **Palette**: Extracts a color-library-agnostic `Palette` so targets never depend on `material-colors` directly.
-- **Targets**: One small module per app implementing the `Target` trait in [`src/targets/`](src/targets/mod.rs). See [CONTRIBUTING.md](CONTRIBUTING.md) if you'd like to add a new app.
+```sh
+systemctl --user disable --now cosmic-hue
+rm ~/.local/bin/cosmic-hue ~/.config/systemd/user/cosmic-hue.service
+rm -r ~/.config/cosmic-hue
+rm -f ~/.config/ghostty/themes/cosmic-hue ~/.config/kitty/cosmic-hue.conf
+```
 
-## Why
+If you ran `cosmic-hue setup`, also remove the added line from your Ghostty or kitty config (or restore the `.cosmic-hue.bak` backup) and switch COSMIC Terminal back to another color scheme.
 
-Hyprland users have had wallpaper-based theming for a long time. COSMIC keeps its wallpaper settings clean and native, and **cosmic-hue** lets your accent color and terminals follow along automatically without replacing COSMIC Settings.
+## Adding another app
 
-## Future ideas
+Each app is a small module in [`src/targets/`](src/targets/mod.rs). If you'd like to add one, [CONTRIBUTING.md](CONTRIBUTING.md) walks through it.
 
-- Per-monitor wallpapers and slideshows
-- Distro packages: COPR (Fedora), AUR, `.deb` (Pop!_OS)
-- Light mode for terminals
-- Additional targets (editors and other apps)
+## AI assistance
+
+The code in this repository was written with AI tools, I made this because I wanted it to exist.
 
 ## License
 
