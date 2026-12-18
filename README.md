@@ -1,3 +1,5 @@
+<img src="assets/icon.png" alt="cosmic-hue" width="72" />
+
 # cosmic-hue
 
 Wallpaper-based theming for the COSMIC desktop.
