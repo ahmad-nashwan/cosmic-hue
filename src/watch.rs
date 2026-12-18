@@ -32,11 +32,25 @@ pub fn current_wallpaper() -> Option<PathBuf> {
     if path.is_file() { Some(path) } else { None }
 }
 
-/// Finds `source: Path("...")` in COSMIC's settings text and returns the path inside.
+/// Finds `source: Path("...")` in COSMIC's RON settings text and returns the unescaped path.
 fn parse_source(text: &str) -> Option<PathBuf> {
-    let start = text.find("source: Path(\"")? + "source: Path(\"".len();
-    let len = text[start..].find("\")")?;
-    Some(PathBuf::from(&text[start..start + len]))
+    const PREFIX: &str = "source: Path(\"";
+    let start = text.find(PREFIX)? + PREFIX.len();
+    let mut path = String::new();
+    let mut chars = text[start..].chars();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '"' => return Some(PathBuf::from(path)),
+            '\\' => match chars.next()? {
+                'n' => path.push('\n'),
+                'r' => path.push('\r'),
+                't' => path.push('\t'),
+                other => path.push(other),
+            },
+            other => path.push(other),
+        }
+    }
+    None
 }
 
 /// Runs forever: applies the current wallpaper once, then again every time it changes.
@@ -63,7 +77,9 @@ pub fn run(apply: impl Fn(&Path)) -> Result<(), notify::Error> {
     let mut watcher = notify::recommended_watcher(tx)?;
     // Watch the folder, not the file: COSMIC replaces the file (write + rename),
     // and a watch on the old file would stop working after the first change.
-    watcher.watch(&background_dir(), RecursiveMode::NonRecursive)?;
+    let bg_dir = background_dir();
+    std::fs::create_dir_all(&bg_dir).ok();
+    watcher.watch(&bg_dir, RecursiveMode::NonRecursive)?;
     // Also watch our own settings folder, so editing config.toml applies right away.
     let settings = crate::config::dir();
     std::fs::create_dir_all(&settings).ok();
@@ -113,5 +129,14 @@ mod tests {
     fn ignores_solid_colors() {
         let text = "(\n    source: Color(Single((0.1, 0.2, 0.3))),\n)";
         assert_eq!(parse_source(text), None);
+    }
+
+    #[test]
+    fn handles_escaped_quotes_and_backslashes_in_path() {
+        let text = r#"source: Path("/home/me/\"quoted\"\\pic.jpg"),"#;
+        assert_eq!(
+            parse_source(text),
+            Some(PathBuf::from("/home/me/\"quoted\"\\pic.jpg"))
+        );
     }
 }

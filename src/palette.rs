@@ -5,7 +5,7 @@
 
 use image::imageops::FilterType;
 
-use crate::config::{Background, Config, PromptColor};
+use crate::config::{Background, ColorChoice, Config};
 use material_colors::{
     color::Rgb,
     hct::Hct,
@@ -16,7 +16,8 @@ use material_colors::{
 
 /// The colors cosmic-hue picked from a wallpaper.
 pub struct Palette {
-    pub primary: Rgb,           // main accent (COSMIC accent, cursor, prompt)
+    pub primary: Rgb,           // main accent (COSMIC dark accent, cursor, prompt)
+    pub primary_light: Rgb,     // darker main accent (COSMIC light accent)
     pub secondary: Rgb,         // softer companion color
     pub tertiary: Rgb,          // contrasting highlight
     pub primary_container: Rgb, // darker accent, good for selections
@@ -52,11 +53,29 @@ pub fn from_image(path: &std::path::Path, config: &Config) -> Result<Palette, im
     let ranked = Score::score(&quantized.color_to_count, Some(6), None, Some(false));
 
     // The top color drives Material You's scheme (accent, text, selection...).
-    let s = ThemeBuilder::with_source(ranked[0]).build().schemes.dark;
+    let theme = ThemeBuilder::with_source(ranked[0]).build();
+    let s = &theme.schemes.dark;
+    let (primary, primary_light) = match config.accent {
+        ColorChoice::Primary => (s.primary, theme.schemes.light.primary),
+        ColorChoice::Secondary => {
+            // Score with `filter: true` so grey/black shadows don't steal the hero or secondary slot.
+            let sentinel = Rgb::new(1, 2, 3);
+            let filtered = Score::score(
+                &quantized.color_to_count,
+                Some(6),
+                Some(sentinel),
+                Some(true),
+            );
+            let is_monochrome = filtered.len() == 1 && filtered[0] == sentinel;
+            let filtered_slice: &[Rgb] = if is_monochrome { &[] } else { &filtered };
+            secondary_accent(filtered_slice, ranked[0], &theme.schemes)
+        }
+    };
 
     Ok(Palette {
-        ansi: terminal_colors(&s, &ranked, config),
-        primary: s.primary,
+        ansi: terminal_colors(s, &ranked, config),
+        primary,
+        primary_light,
         secondary: s.secondary,
         tertiary: s.tertiary,
         primary_container: s.primary_container,
@@ -65,6 +84,37 @@ pub fn from_image(path: &std::path::Path, config: &Config) -> Result<Palette, im
         muted: s.outline,
         error: s.error,
     })
+}
+
+/// Picks a contrasting secondary accent from the image itself (for `accent = "secondary"`):
+/// the highest-ranked chromatic color at least 45° away from the wallpaper's hero hue.
+/// Falls back to Material You's tertiary color on single-hue or monochrome wallpapers.
+fn secondary_accent(
+    filtered: &[Rgb],
+    fallback_seed: Rgb,
+    schemes: &material_colors::theme::Schemes,
+) -> (Rgb, Rgb) {
+    if filtered.is_empty() {
+        return (schemes.dark.tertiary, schemes.light.tertiary);
+    }
+
+    let hero_hue = Hct::new(filtered.first().copied().unwrap_or(fallback_seed)).get_hue();
+    let second = filtered
+        .iter()
+        .skip(1)
+        .find(|c| hue_distance(Hct::new(**c).get_hue(), hero_hue) >= 45.0)
+        .copied();
+
+    match second {
+        Some(c) => {
+            let h = Hct::new(c);
+            let chroma = h.get_chroma().clamp(40.0, 54.0);
+            let dark = Hct::from(h.get_hue(), chroma, 79.0).into();
+            let light = Hct::from(h.get_hue(), chroma, 40.0).into();
+            (dark, light)
+        }
+        None => (schemes.dark.tertiary, schemes.light.tertiary),
+    }
 }
 
 /// Builds the 16 terminal colors from colors that really appear in the wallpaper.
@@ -80,10 +130,10 @@ fn terminal_colors(
     let [main, second, yellow, magenta, cyan] =
         pick_distinct(ranked, Hct::new(s.primary).get_hue());
     // Bash's prompt uses "green", `ls` shows folders in "blue". The setting decides which
-    // of the two gets the wallpaper's main color.
+    // of the two gets the wallpaper's primary color.
     let (blue, green) = match config.prompt {
-        PromptColor::Second => (main, second),
-        PromptColor::Main => (second, main),
+        ColorChoice::Secondary => (main, second),
+        ColorChoice::Primary => (second, main),
     };
 
     // Colors close to the error red get toned down, so errors stay the loudest red.
@@ -216,5 +266,28 @@ mod tests {
         let picked = pick_distinct(&[blue1, blue2, grey, grey], 265.0);
         let (folders, prompt) = (Hct::new(picked[0]), Hct::new(picked[1]));
         assert!(hue_distance(folders.get_hue(), prompt.get_hue()) >= 60.0);
+    }
+
+    #[test]
+    fn secondary_accent_picks_contrasting_second_color() {
+        let blue: Rgb = Hct::from(240.0, 50.0, 50.0).into();
+        let orange: Rgb = Hct::from(45.0, 55.0, 60.0).into();
+
+        let schemes = ThemeBuilder::with_source(blue).build().schemes;
+        let (dark, light) = secondary_accent(&[blue, orange], blue, &schemes);
+        assert!(hue_distance(Hct::new(dark).get_hue(), 45.0) < 10.0);
+        assert!(hue_distance(Hct::new(light).get_hue(), 45.0) < 10.0);
+        assert!(Hct::new(dark).get_tone() > 70.0);
+        assert!(Hct::new(light).get_tone() < 50.0);
+    }
+
+    #[test]
+    fn secondary_accent_falls_back_to_tertiary_on_monochrome() {
+        let grey: Rgb = Hct::from(0.0, 1.0, 40.0).into();
+
+        let schemes = ThemeBuilder::with_source(grey).build().schemes;
+        let (dark, light) = secondary_accent(&[], grey, &schemes);
+        assert_eq!(dark, schemes.dark.tertiary);
+        assert_eq!(light, schemes.light.tertiary);
     }
 }
