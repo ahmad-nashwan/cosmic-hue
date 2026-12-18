@@ -16,9 +16,8 @@ const USAGE: &str = "usage:
   cosmic-hue --version       print the version
   cosmic-hue --help          show this help
 
-settings: ~/.config/cosmic-hue/config.toml (optional), e.g.
-  accent = \"secondary\"   # contrasting second color for COSMIC accent (default: \"primary\")
-  prompt = \"primary\"     # shell prompt gets the primary color (default: \"secondary\")";
+settings: ~/.config/cosmic-hue/config.toml (run `cosmic-hue config` to create/edit)
+  accent, prompt, background, [targets] (cosmic, ghostty, cosmic-term, kitty)";
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -33,9 +32,7 @@ fn main() {
             println!("cosmic-hue {}", env!("CARGO_PKG_VERSION"));
             true
         }
-        ["watch"] => match watch::run(|path| {
-            apply(path);
-        }) {
+        ["watch"] => match watch::run(apply) {
             Ok(()) => true,
             Err(e) => {
                 eprintln!("could not watch the COSMIC wallpaper: {e}");

@@ -15,13 +15,19 @@ case "$(uname -m)" in
 esac
 
 ARCHIVE="cosmic-hue-${ARCH}-linux.tar.gz"
-URL="https://github.com/${REPO}/releases/latest/download/${ARCHIVE}"
+BASE_URL="https://github.com/${REPO}/releases/latest/download"
 
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 echo "Downloading cosmic-hue (${ARCH}) from ${REPO}..."
-curl -fsSL "$URL" -o "${TMP_DIR}/${ARCHIVE}"
+curl -fsSL "${BASE_URL}/${ARCHIVE}" -o "${TMP_DIR}/${ARCHIVE}"
+curl -fsSL "${BASE_URL}/SHA256SUMS" -o "${TMP_DIR}/SHA256SUMS"
+
+echo "Verifying checksum..."
+grep "  ${ARCHIVE}\$" "${TMP_DIR}/SHA256SUMS" > "${TMP_DIR}/expected.sha256"
+(cd "$TMP_DIR" && sha256sum -c expected.sha256)
+
 tar -xzf "${TMP_DIR}/${ARCHIVE}" -C "$TMP_DIR"
 
 mkdir -p "$INSTALL_DIR"
@@ -34,7 +40,7 @@ sed "s|%h/.cargo/bin/cosmic-hue|${INSTALL_DIR}/cosmic-hue|g" \
 
 if command -v systemctl >/dev/null 2>&1; then
     systemctl --user daemon-reload
-    systemctl --user enable --now cosmic-hue.service
+    systemctl --user enable cosmic-hue.service
     systemctl --user restart cosmic-hue.service
     echo "Enabled and started systemd user service: cosmic-hue.service"
 else
@@ -53,7 +59,7 @@ esac
 echo ""
 echo "Done! To theme your terminal too (optional, one-time setup):"
 echo "  COSMIC Terminal: View -> Settings -> Appearance -> Dark color scheme -> cosmic-hue"
-echo "  Ghostty:         add 'theme = cosmic-hue' to ~/.config/ghostty/config"
+echo "  Ghostty (1.2+):  add 'theme = cosmic-hue' to ~/.config/ghostty/config"
 echo "  kitty:           add 'include cosmic-hue.conf' to ~/.config/kitty/kitty.conf"
 echo ""
 echo "Run 'cosmic-hue config' anytime to customize accent, prompt, background, or targets."

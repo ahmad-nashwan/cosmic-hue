@@ -9,8 +9,8 @@ keywords = ["cosmic", "wallpaper", "theme", "material-you", "terminal"]
 categories = ["command-line-utilities"]
 
 [dependencies]
-cosmic-config = { git = "https://github.com/pop-os/libcosmic", default-features = false }
-cosmic-theme = { git = "https://github.com/pop-os/libcosmic", default-features = false }
+cosmic-config = { git = "https://github.com/pop-os/libcosmic", rev = "b126d48f19c658ee51058606ef1d65f783c9e74d", default-features = false }
+cosmic-theme = { git = "https://github.com/pop-os/libcosmic", rev = "b126d48f19c658ee51058606ef1d65f783c9e74d", default-features = false }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 material-colors = { version = "0.5", features = ["quantize"] }
 notify = "9"

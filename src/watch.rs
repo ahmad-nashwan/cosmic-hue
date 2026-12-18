@@ -54,20 +54,34 @@ fn parse_source(text: &str) -> Option<PathBuf> {
 }
 
 /// Runs forever: applies the current wallpaper once, then again every time it changes.
-/// `apply` is the function that themes all targets (it lives in main.rs).
-pub fn run(apply: impl Fn(&Path)) -> Result<(), notify::Error> {
+/// `apply` returns `true` when every enabled target succeeded; failed runs are not
+/// cached so a later event can retry them.
+pub fn run(apply: impl Fn(&Path) -> bool) -> Result<(), notify::Error> {
     let mut last: Option<PathBuf> = None;
+    let mut warned_non_image = false;
     // `force` re-themes even if the wallpaper didn't change (used when settings change).
     let mut check = |force: bool| match current_wallpaper() {
         // Only re-theme when the wallpaper really changed: COSMIC often writes the
         // file several times in a row, and we don't want to do the work each time.
         Some(path) if force || last.as_ref() != Some(&path) => {
+            warned_non_image = false;
             println!("wallpaper: {}", path.display());
-            apply(&path);
-            last = Some(path);
+            if apply(&path) {
+                last = Some(path);
+            } else {
+                last = None;
+            }
         }
-        Some(_) => {}
-        None => eprintln!("wallpaper is not a single image file, skipping"),
+        Some(_) => {
+            warned_non_image = false;
+        }
+        None => {
+            last = None;
+            if !warned_non_image {
+                eprintln!("wallpaper is not a single image file, skipping");
+                warned_non_image = true;
+            }
+        }
     };
 
     check(false);

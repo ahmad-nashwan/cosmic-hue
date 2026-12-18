@@ -35,7 +35,7 @@ This installs `cosmic-hue` to `~/.local/bin`, sets up the systemd user service, 
 ### Build from source
 
 ```sh
-cargo install --path .
+cargo install --path . --locked
 cp contrib/cosmic-hue.service ~/.config/systemd/user/
 systemctl --user enable --now cosmic-hue
 ```
@@ -45,7 +45,7 @@ systemctl --user enable --now cosmic-hue
 None of the terminal targets edit your existing terminal config — opt in once for whichever terminal you use:
 
 - **COSMIC Terminal**: View → Settings → Appearance → Dark color scheme → `cosmic-hue`
-- **Ghostty**: add `theme = cosmic-hue` to `~/.config/ghostty/config`
+- **Ghostty (1.2+ required)**: add `theme = cosmic-hue` to `~/.config/ghostty/config` *(live reload uses `SIGUSR2`, which older Ghostty versions do not handle — disable `ghostty = false` under `[targets]` if you run an older version)*
 - **kitty**: add `include cosmic-hue.conf` to `~/.config/kitty/kitty.conf`
 
 ## Usage
@@ -114,7 +114,7 @@ Hyprland users have had wallpaper-based theming for a long time. COSMIC keeps it
 ## Future ideas
 
 - Per-monitor wallpapers and slideshows
-- Distro packages: COPR (Fedora), AUR, `.deb` (Pop!_OS), crates.io
+- Distro packages: COPR (Fedora), AUR, `.deb` (Pop!_OS)
 - Light mode for terminals
 - Additional targets (editors and other apps)
 

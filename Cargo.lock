@@ -87,7 +87,7 @@ dependencies = [
 [[package]]
 name = "build_helpers"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic#b126d48f19c658ee51058606ef1d65f783c9e74d"
+source = "git+https://github.com/pop-os/libcosmic?rev=b126d48f19c658ee51058606ef1d65f783c9e74d#b126d48f19c658ee51058606ef1d65f783c9e74d"
 dependencies = [
  "cfg_aliases",
 ]
@@ -224,7 +224,7 @@ checksum = "40f747c3de33d741432bfc02fcdf4ab8f7cf790fac607621c0231a5e00716b61"
 [[package]]
 name = "cosmic-config"
 version = "1.0.0"
-source = "git+https://github.com/pop-os/libcosmic#b126d48f19c658ee51058606ef1d65f783c9e74d"
+source = "git+https://github.com/pop-os/libcosmic?rev=b126d48f19c658ee51058606ef1d65f783c9e74d#b126d48f19c658ee51058606ef1d65f783c9e74d"
 dependencies = [
  "atomicwrites",
  "cosmic-config-derive",
@@ -241,7 +241,7 @@ dependencies = [
 [[package]]
 name = "cosmic-config-derive"
 version = "1.0.0"
-source = "git+https://github.com/pop-os/libcosmic#b126d48f19c658ee51058606ef1d65f783c9e74d"
+source = "git+https://github.com/pop-os/libcosmic?rev=b126d48f19c658ee51058606ef1d65f783c9e74d#b126d48f19c658ee51058606ef1d65f783c9e74d"
 dependencies = [
  "quote",
  "syn 3.0.10",
@@ -263,7 +263,7 @@ dependencies = [
 [[package]]
 name = "cosmic-theme"
 version = "1.0.0"
-source = "git+https://github.com/pop-os/libcosmic#b126d48f19c658ee51058606ef1d65f783c9e74d"
+source = "git+https://github.com/pop-os/libcosmic?rev=b126d48f19c658ee51058606ef1d65f783c9e74d#b126d48f19c658ee51058606ef1d65f783c9e74d"
 dependencies = [
  "almost",
  "configparser",
@@ -554,7 +554,7 @@ dependencies = [
 [[package]]
 name = "iced_core"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic#b126d48f19c658ee51058606ef1d65f783c9e74d"
+source = "git+https://github.com/pop-os/libcosmic?rev=b126d48f19c658ee51058606ef1d65f783c9e74d#b126d48f19c658ee51058606ef1d65f783c9e74d"
 dependencies = [
  "bitflags",
  "build_helpers",
@@ -579,7 +579,7 @@ dependencies = [
 [[package]]
 name = "iced_futures"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic#b126d48f19c658ee51058606ef1d65f783c9e74d"
+source = "git+https://github.com/pop-os/libcosmic?rev=b126d48f19c658ee51058606ef1d65f783c9e74d#b126d48f19c658ee51058606ef1d65f783c9e74d"
 dependencies = [
  "futures",
  "iced_core",

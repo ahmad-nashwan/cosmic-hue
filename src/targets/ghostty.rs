@@ -47,3 +47,51 @@ fn theme_file(p: &Palette) -> String {
     writeln!(out, "selection-foreground = {}", hex(p.foreground)).unwrap();
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use material_colors::color::Rgb;
+
+    #[test]
+    fn formats_valid_ghostty_theme() {
+        let c = |v: u8| Rgb::new(v, v, v);
+        let p = Palette {
+            primary: Rgb::new(0xaa, 0xbb, 0xcc),
+            primary_light: Rgb::new(0x33, 0x44, 0x55),
+            secondary: c(0x40),
+            tertiary: c(0x60),
+            primary_container: Rgb::new(0x22, 0x33, 0x44),
+            background: Rgb::new(0x10, 0x11, 0x12),
+            foreground: Rgb::new(0xee, 0xee, 0xee),
+            muted: c(0x77),
+            error: c(0xff),
+            ansi: [
+                c(0),
+                c(1),
+                c(2),
+                c(3),
+                c(4),
+                c(5),
+                c(6),
+                c(7),
+                c(8),
+                c(9),
+                c(10),
+                c(11),
+                c(12),
+                c(13),
+                c(14),
+                c(15),
+            ],
+        };
+        let conf = theme_file(&p);
+        assert!(conf.contains("palette = 0=#000000\n"));
+        assert!(conf.contains("palette = 15=#0f0f0f\n"));
+        assert!(conf.contains("background = #101112\n"));
+        assert!(conf.contains("foreground = #eeeeee\n"));
+        assert!(conf.contains("cursor-color = #aabbcc\n"));
+        assert!(conf.contains("selection-background = #223344\n"));
+        assert!(conf.contains("selection-foreground = #eeeeee\n"));
+    }
+}
