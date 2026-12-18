@@ -3,82 +3,121 @@
 > Your COSMIC desktop, tinted by your wallpaper.
 
 Change your wallpaper in COSMIC Settings, and **cosmic-hue** re-colors the rest of your
-desktop to match: the COSMIC accent color and your terminal theme, live, with no logout.
+desktop to match — the COSMIC accent color and your terminal theme — live, with no logout.
 
-🚧 **Early work in progress.** Ghostty theming works; COSMIC accent is next.
-
-## The idea
+## How it works
 
 ```
  wallpaper changes  ──►  pick colors  ──►  apply them everywhere
- (COSMIC settings)       (Material You)    • COSMIC accent
-                                           • Ghostty theme
+ (COSMIC settings)       (Material You)    • COSMIC accent (dark & light)
+                                           • COSMIC Terminal
+                                           • Ghostty
+                                           • kitty
 ```
 
-1. **Watch.** Notice when COSMIC's wallpaper setting changes (by watching its config folder).
-2. **Pick.** Generate a Material You palette from the image with [material-colors](https://github.com/Aiving/material-colors), the same color engine [matugen](https://github.com/InioX/matugen) uses.
+1. **Watch.** Notices when COSMIC's wallpaper setting changes by watching its config folder (`notify` / inotify).
+2. **Pick.** Generates a Material You palette from the image with [material-colors](https://github.com/Aiving/material-colors) and builds distinct, readable ANSI terminal colors in HCT color space.
 3. **Apply.**
-   - COSMIC: build a full theme from the new accent with `cosmic-theme`, the same way COSMIC Settings does.
-   - Ghostty: write a theme file, then tell Ghostty to reload.
-
-## Design
-
-cosmic-hue is built as **sources → palette → targets**, so each side can grow on its own.
-
-- **Sources** decide which image to use:
-  - the COSMIC wallpaper setting (default)
-  - `cosmic-hue apply <image>`, which any other wallpaper picker or script can call
-- **Targets** apply the palette to one app each. Every target does the same three things:
-  turn the palette into that app's config format, write it, and ask the app to reload.
-  Supporting a new app means adding one target.
+   - **COSMIC desktop**: loads your existing theme builder (preserving frosted glass, corner radii, gaps, spacing, etc.), updates the accent color, and rebuilds the full theme with `cosmic-theme` — the same way COSMIC Settings does.
+   - **COSMIC Terminal**: updates a `cosmic-hue` dark color scheme inside `com.system76.CosmicTerm` (reloads live, leaves all your other schemes untouched).
+   - **Ghostty / kitty**: writes a separate theme file and signals running windows to reload, without editing your main terminal config.
 
 ## Install
 
+### Prebuilt binary (recommended)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ahmad-nashwan/cosmic-hue/main/install.sh | bash
+```
+
+This installs `cosmic-hue` to `~/.local/bin`, sets up the systemd user service, and starts it now and on every login.
+
+### Build from source
+
 ```sh
 cargo install --path .
-# start it now and on every login:
 cp contrib/cosmic-hue.service ~/.config/systemd/user/
 systemctl --user enable --now cosmic-hue
 ```
 
-Then add `theme = cosmic-hue` to your Ghostty config.
+### Terminal setup (optional, one-time)
+
+None of the terminal targets edit your existing terminal config — opt in once for whichever terminal you use:
+
+- **COSMIC Terminal**: View → Settings → Appearance → Dark color scheme → `cosmic-hue`
+- **Ghostty**: add `theme = cosmic-hue` to `~/.config/ghostty/config`
+- **kitty**: add `include cosmic-hue.conf` to `~/.config/kitty/kitty.conf`
+
+## Usage
+
+```sh
+cosmic-hue watch           # follow your COSMIC wallpaper and settings live
+cosmic-hue apply <image>   # theme all enabled targets from any image
+cosmic-hue show <image>    # preview the picked palette in your terminal
+cosmic-hue config          # open ~/.config/cosmic-hue/config.toml
+```
+
+### Using with other wallpaper pickers
+
+Any wallpaper picker or script that supports a post-change command can call `cosmic-hue apply`:
+
+- **waypaper** (`~/.config/waypaper/config.ini`):
+  ```ini
+  post_command = cosmic-hue apply "$wallpaper"
+  ```
+- **Scripts / custom pickers**:
+  ```sh
+  cosmic-hue apply /path/to/wallpaper.jpg
+  ```
 
 ## Settings
 
-Run `cosmic-hue config` to open the settings file (it is created, with every option explained, the first time). It lives at `~/.config/cosmic-hue/config.toml`, and changes apply right away while `cosmic-hue watch` runs.
+Run `cosmic-hue config` to create and open `~/.config/cosmic-hue/config.toml`. Changes apply immediately while `cosmic-hue watch` is running.
 
 ```toml
+# Which wallpaper color the COSMIC desktop accent uses:
+#   "primary":   the wallpaper's main color (default, harmonious)
+#   "secondary": a contrasting second color from the wallpaper (pops more)
+accent = "primary"
+
 # Which wallpaper color the shell prompt uses:
-#   "second": folders get the wallpaper's main color, the prompt a contrasting one (default)
-#   "main":   the prompt gets the wallpaper's main color, folders the second one
-prompt = "second"
+#   "secondary": folders get the wallpaper's primary color, the prompt gets a contrasting one (default)
+#   "primary":   the prompt gets the wallpaper's primary color, folders get the secondary one
+prompt = "secondary"
 
 # Terminal background:
 #   "dark":          neutral near-black, works with every wallpaper (default)
 #   "tinted":        near-black with a hint of the wallpaper's color
 #   "tinted-strong": a clearly colored dark background (navy, wine, ...)
 background = "dark"
+
+# Which apps cosmic-hue updates (set any to false to skip it):
+[targets]
+cosmic = true
+ghostty = true
+cosmic-term = true
+kitty = true
 ```
+
+## Design
+
+cosmic-hue is structured as **sources → palette → targets**, so each side grows independently:
+
+- **Sources**: COSMIC's wallpaper setting (`watch`) or any image path (`apply <image>`).
+- **Palette**: Extracts a color-library-agnostic `Palette` so targets never depend on `material-colors` directly.
+- **Targets**: One small module per app implementing the `Target` trait in [`src/targets/`](src/targets/mod.rs).
 
 ## Why
 
-Hyprland users have had wallpaper-based theming for a long time. COSMIC doesn't yet.
-cosmic-hue keeps COSMIC's normal wallpaper settings and makes everything else follow them.
+Hyprland users have had wallpaper-based theming for a long time. COSMIC keeps its wallpaper settings clean and native, and **cosmic-hue** lets your accent color and terminals follow along automatically without replacing COSMIC Settings.
 
-## Roadmap
+## Future ideas
 
-- [x] v0.1: `cosmic-hue apply <image>` themes Ghostty
-- [x] v0.2: `cosmic-hue watch` follows the COSMIC wallpaper and re-themes on change
-- [ ] v0.3: also set the COSMIC accent
-- [x] Start automatically on login (systemd user service)
-- [ ] Per-monitor wallpapers and slideshows
-- [ ] More terminals: kitty, COSMIC Terminal
-- [ ] Docs for using cosmic-hue with other wallpaper pickers (waypaper, Papyrus, …)
-- [x] Settings file (`prompt` color, `background` style)
-- [ ] First public release: GitHub repo, license, screenshot/GIF, release binaries
-- [ ] Installer: one-line `install.sh` (prebuilt binary + autostart), then COPR (Fedora), AUR, .deb (Pop!_OS), crates.io
-- [ ] Later: editors and other apps, light mode, more settings (which targets are on, color style)
+- Per-monitor wallpapers and slideshows
+- Distro packages: COPR (Fedora), AUR, `.deb` (Pop!_OS), crates.io
+- Light mode for terminals
+- Additional targets (editors and other apps)
 
 ## License
 
-TBD
+[MIT](LICENSE)

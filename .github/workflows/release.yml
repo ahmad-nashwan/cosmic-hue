@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            os: ubuntu-latest
+          - arch: aarch64
+            os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release binary
+        run: cargo build --release
+      - name: Package tarball
+        run: |
+          mkdir -p dist
+          cp target/release/cosmic-hue dist/
+          cp contrib/cosmic-hue.service dist/
+          cp README.md LICENSE dist/
+          tar -czf "cosmic-hue-${{ matrix.arch }}-linux.tar.gz" -C dist .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cosmic-hue-${{ matrix.arch }}
+          path: cosmic-hue-${{ matrix.arch }}-linux.tar.gz
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Generate checksums
+        run: |
+          cd artifacts
+          sha256sum cosmic-hue-*.tar.gz > SHA256SUMS
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/cosmic-hue-*.tar.gz
+            artifacts/SHA256SUMS
