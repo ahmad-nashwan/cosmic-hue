@@ -84,8 +84,6 @@ cosmic-hue setup           # interactively enable theming in your terminals
 cosmic-hue config          # open the settings file
 ```
 
-`show` is a good way to see what a wallpaper will look like before you commit to it.
-
 ### Other wallpaper pickers
 
 `watch` only follows COSMIC's own wallpaper setting. If you change wallpapers some other way, call `apply` from your picker. With waypaper, for example, put this in `~/.config/waypaper/config.ini`:
@@ -94,20 +92,14 @@ cosmic-hue config          # open the settings file
 post_command = cosmic-hue apply "$wallpaper"
 ```
 
-Any script works too:
-
-```sh
-cosmic-hue apply /path/to/wallpaper.jpg
-```
-
 ## Settings
 
 Run `cosmic-hue config` to create and open `~/.config/cosmic-hue/config.toml`. While `watch` is running, changes apply as soon as you save.
 
 ```toml
 # Which wallpaper color the COSMIC accent uses:
-#   "primary":   the wallpaper's main color (harmonious)
-#   "secondary": a contrasting second color from the wallpaper (pops more)
+#   "primary":   the wallpaper's main color
+#   "secondary": a contrasting second color from the wallpaper
 accent = "primary"
 
 # Which wallpaper color the shell prompt uses:
@@ -121,7 +113,7 @@ prompt = "secondary"
 #   "tinted-strong": a clearly colored dark background (navy, wine, ...)
 background = "dark"
 
-# Which apps cosmic-hue updates (set any to false to skip it):
+# Which apps cosmic-hue updates (true/false):
 [targets]
 cosmic = true
 ghostty = true
@@ -148,7 +140,7 @@ Each app is a small module in [`src/targets/`](src/targets/mod.rs). If you'd lik
 
 ## AI assistance
 
-The code in this repository was written with AI tools, I made this because I wanted it to exist.
+AI was used to write the code for this project. This was made for personal use and shared in hopes that it could be useful for people who wanted the same feature in COSMIC.
 
 ## License
 
